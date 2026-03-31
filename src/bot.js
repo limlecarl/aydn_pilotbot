@@ -85,8 +85,8 @@ bot.action(/info_(\d+)/, async (ctx) => {
 
   if (!campaign) return ctx.reply("Campaign not found.")
 
-  const totalpledgers = campaign.pledges.length
-  const share = calculateShare(campaign.targetAmount, totalpledgers)
+  const totalPledgers = campaign.pledges.length
+  const share = calculateShare(campaign.targetAmount, totalPledgers)
   const minPledgers = getMinPledgers (
     campaign.targetAmount,
     campaign.maxContributionCap
@@ -94,7 +94,7 @@ bot.action(/info_(\d+)/, async (ctx) => {
 
   if (campaign.status === "ACTIVE") {
     await ctx.reply(
-      `Current Pledgers: ${pledgers}\n` +
+      `Current Pledgers: ${totalPledgers}\n` +
       `If you pledge now, your share: $${share}`
     )
   } else {
@@ -138,7 +138,7 @@ bot.action(/commit_(\d+)/, async (ctx) => {
 
   await ctx.reply(
     `🎉 You pledged!\n\n` +
-    `Current Pledgers: ${pledgers}\n` +
+    `Current Pledgers: ${totalPledgers}\n` +
     `Your share: $${currentShare}\n\n` +
     `If 5 more join: $${futureShare}\n\n` +
     `Rate your experience (1–5)`

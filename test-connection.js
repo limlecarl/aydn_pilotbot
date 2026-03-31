@@ -1,12 +1,13 @@
-import pkg from "pg";
-const { Client } = pkg;
+// CommonJS for Windows
+const { Client } = require("pg");
+require("dotenv").config();
 
 const client = new Client({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
 
-async function test() {
+(async () => {
   try {
     await client.connect();
     const res = await client.query("SELECT NOW()");
@@ -15,6 +16,4 @@ async function test() {
   } catch (err) {
     console.error("Connection failed:", err);
   }
-}
-
-test();
+})();
