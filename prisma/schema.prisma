@@ -1,0 +1,52 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  telegramId  String   @unique
+  createdAt   DateTime @default(now())
+
+  pledges     Pledge[]
+}
+
+model Campaign {
+  id                 Int      @id @default(autoincrement())
+  title              String
+  targetAmount       Float
+  maxContributionCap Float
+  status             String   // ACTIVE / CLOSED / FAILED
+  deadline           DateTime? // ✅ NEW
+  createdAt          DateTime @default(now())
+
+  pledges            Pledge[]
+
+}
+
+model Pledge {
+  id          Int      @id @default(autoincrement())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      Int
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  campaignId  Int
+  createdAt   DateTime @default(now())
+
+  finalAmount Float?   // ✅ NEW: store locked contribution
+
+  @@unique([userId, campaignId])
+}
+
+model Feedback {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  campaignId  Int
+  type        String   // "commit" or "remove"
+  rating      Int?
+  text        String?
+  createdAt   DateTime @default(now())
+}
