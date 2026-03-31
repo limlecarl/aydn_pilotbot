@@ -7,7 +7,7 @@ const ADMIN_ID = "258578371"
 const bot = new Telegraf(process.env.BOT_TOKEN)
 const prisma = new PrismaClient()
 
-console.log("🤖 Bot is starting...")
+console.log("🤖 Bot has started...")
 
 async function getOrCreateUser(ctx) {
   const telegramId = ctx.from.id.toString()
@@ -79,6 +79,19 @@ bot.start(async (ctx) => {
   }
 })
 
+function getTimeRemaining(deadline) {
+  const now = new Date()
+  const diffMs = new Date(deadline) - now
+
+  if (diffMs <= 0) return "Closing soon"
+
+  const minutes = Math.floor(diffMs / (1000 * 60))
+  const hours = Math.floor(minutes / 60)
+
+  if (hours > 0) return `${hours}h ${minutes % 60}m`
+  return `${minutes}m`
+}
+
 bot.action(/info_(\d+)/, async (ctx) => {
   const campaignId = parseInt(ctx.match[1])
   const campaign = await getCampaign(campaignId)
@@ -87,23 +100,30 @@ bot.action(/info_(\d+)/, async (ctx) => {
 
   const totalPledgers = campaign.pledges.length
   const share = calculateShare(campaign.targetAmount, totalPledgers)
-  const minPledgers = getMinPledgers (
-    campaign.targetAmount,
-    campaign.maxContributionCap
-  )
+  const timeLeft = getTimeRemaining(campaign.deadline)
+  const remaining = getRemainingPledgers (campaign.targetAmount, campaign.maxContributionCap, totalPledgers)
+  const newshare = calculateShare(campaign.targetAmount, totalPledgers+1)
 
-  if (campaign.status === "ACTIVE") {
-    await ctx.reply(
-      `Current Pledgers: ${totalPledgers}\n` +
-      `If you pledge now, your share: $${share}`
-    )
-  } else {
-    await ctx.reply(
+  try {
+    await prisma.pledge.create({
+      data: {
+        userId: user.id,
+        campaignId
+      }
+    })
+  } catch (err) {
+    return ctx.reply(
       `📊 Current Pledgers: ${totalPledgers}\n` +
-      `💰 Your share if you join now: $${share}\n\n` +
-      `👥 Current Pledgers: ${totalPledgers}\n` +
-      `⏳ Time left: ${timeLeft}` +
-      `🎯 Max Contribution Cap: $${campaign.maxContributionCap}\n`
+      `💰 Your share if you join now: $${newshare}\n\n` +
+      `⏳ Time left: ${timeLeft}\n` +
+      `👥 ${remaining} more needed to succeed`
+    )
+
+  await ctx.reply(
+      `📊 Current Pledgers: ${totalPledgers}\n` +
+      `💰 YYour current share: $${share}\n\n` +
+      `⏳ Time left: ${timeLeft}\n` +
+      `👥 ${remaining} more needed to succeed`
     )
   }
 })
@@ -124,16 +144,16 @@ bot.action(/commit_(\d+)/, async (ctx) => {
   }
 
   const campaign = await getCampaign(campaignId)
-  const pledgers = campaign.pledges.length
+  const totalPledgers = campaign.pledges.length
 
   const currentShare = calculateShare(
     campaign.targetAmount,
-    pledgers
+    totalPledgers
   )
 
   const futureShare = calculateShare(
     campaign.targetAmount,
-    pledgers + 5
+    totalPledgers + 5
   )
 
   await ctx.reply(
@@ -418,19 +438,6 @@ function getMinPledgers(targetAmount, maxCap) {
 function getRemainingPledgers(targetAmount, maxCap, currentPledgers) {
   const minPledgers = Math.ceil(targetAmount / maxCap)
   return Math.max(minPledgers - currentPledgers, 0)
-}
-
-function getTimeRemaining(deadline) {
-  const now = new Date()
-  const diffMs = new Date(deadline) - now
-
-  if (diffMs <= 0) return "Closing soon"
-
-  const minutes = Math.floor(diffMs / (1000 * 60))
-  const hours = Math.floor(minutes / 60)
-
-  if (hours > 0) return `${hours}h ${minutes % 60}m`
-  return `${minutes}m`
 }
 
 
